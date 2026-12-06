@@ -24,7 +24,7 @@ class ThuHoaiAiToolsInventory(models.AbstractModel):
         keyword = (args.get('keyword') or '').strip()
         category = (args.get('category') or '').strip()
         sort_by = args.get('sort_by') or 'list_price_desc'
-        limit = self._clamp_limit(args.get('limit'), default=10, maximum=25)
+        limit = self._clamp_limit(args.get('limit'), default=8, maximum=15)
 
         order_map = {
             'list_price_desc': 'list_price desc, id desc',
@@ -75,7 +75,7 @@ class ThuHoaiAiToolsInventory(models.AbstractModel):
         wh_code = (args.get('warehouse_code') or '').strip().upper()
         low_stock_only = bool(args.get('low_stock_only'))
         sort_by = args.get('sort_by') or 'qty_asc'
-        limit = self._clamp_limit(args.get('limit'), default=15, maximum=30)
+        limit = self._clamp_limit(args.get('limit'), default=10, maximum=20)
 
         warehouses = self.env['stock.warehouse'].search([])
         wh_by_loc = {w.lot_stock_id.id: w for w in warehouses if w.lot_stock_id}
@@ -130,10 +130,16 @@ class ThuHoaiAiToolsInventory(models.AbstractModel):
 
         items = []
         for row in grouped.values():
-            row['quantity'] = round(row['quantity'], 2)
-            row['reserved_quantity'] = round(row['reserved_quantity'], 2)
-            items.append(row)
-        items.sort(key=lambda r: r['quantity'], reverse=(sort_by == 'qty_desc'))
+            compact = {
+                'wh': row['warehouse'],
+                'product': row['product'],
+                'qty': round(row['quantity'], 2),
+                'uom': row['uom'],
+            }
+            if row['reserved_quantity'] > 0:
+                compact['reserved'] = round(row['reserved_quantity'], 2)
+            items.append(compact)
+        items.sort(key=lambda r: r['qty'], reverse=(sort_by == 'qty_desc'))
         return {'mode': 'on_hand', 'count': len(items[:limit]), 'items': items[:limit]}
 
     @api.model
@@ -183,7 +189,7 @@ class ThuHoaiAiToolsInventory(models.AbstractModel):
 
         wh_code = (args.get('warehouse_code') or '').strip().upper()
         alert_level = (args.get('alert_level') or '').strip().lower()
-        limit = self._clamp_limit(args.get('limit'), default=15, maximum=30)
+        limit = self._clamp_limit(args.get('limit'), default=10, maximum=20)
 
         domain = [
             ('location_id.usage', '=', 'internal'),

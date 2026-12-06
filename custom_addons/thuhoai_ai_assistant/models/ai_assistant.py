@@ -7,10 +7,11 @@ from odoo import api, models
 _logger = logging.getLogger(__name__)
 
 DEFAULT_GROQ_MODEL = 'qwen/qwen3.8-27b'
-DEFAULT_FALLBACK_MODELS = 'openai/gpt-oss-120b, openai/gpt-oss-20b, llama-3.3-70b-versatile, llama-3.1-8b-instant'
+DEFAULT_FALLBACK_MODELS = 'openai/gpt-oss-120b, openai/gpt-oss-20b'
 DEFAULT_TIMEOUT_SEC = 20
 MAX_TOOL_ROUNDS = 4
-HISTORY_LIMIT = 6
+HISTORY_LIMIT = 4
+HISTORY_CHAR_LIMIT = 320
 
 
 class ThuHoaiAiAssistant(models.AbstractModel):
@@ -150,7 +151,10 @@ class ThuHoaiAiAssistant(models.AbstractModel):
         history = self._serialize_user_messages(limit=HISTORY_LIMIT)
         messages = [{'role': 'system', 'content': self._build_system_prompt(is_manager)}]
         for item in history:
-            messages.append({'role': item['role'], 'content': item['content']})
+            content = item['content'] or ''
+            if len(content) > HISTORY_CHAR_LIMIT:
+                content = content[:HISTORY_CHAR_LIMIT] + '...'
+            messages.append({'role': item['role'], 'content': content})
         messages.append({'role': 'user', 'content': question})
 
         tools = self._get_tool_definitions(is_manager)
@@ -167,7 +171,7 @@ class ThuHoaiAiAssistant(models.AbstractModel):
                 'tools': tools,
                 'tool_choice': next_tool_choice,
                 'temperature': 0.1,
-                'max_tokens': 2048,
+                'max_tokens': 1024,
             }
             next_tool_choice = 'auto'
             data, used_model, err_msg = self._call_groq(api_key, payload, timeout_sec, active_chain)

@@ -25,12 +25,12 @@ class ThuHoaiAiGroqClient(models.AbstractModel):
 
     @api.model
     def _should_fallback_model(self, resp):
-        """Quyết định có chuyển sang model dự phòng hay không khi gặp lỗi HTTP (429 hết lượt, 404, 5xx...)."""
-        if resp.status_code in (429, 404, 500, 502, 503):
+        """Quyết định có chuyển sang model dự phòng hay không khi gặp lỗi HTTP (429 hết lượt, 413 quá tải token, 404, 5xx...)."""
+        if resp.status_code in (429, 413, 404, 500, 502, 503):
             return True
         if resp.status_code == 400:
             body_lower = (resp.text or '').lower()
-            if any(tok in body_lower for tok in ('rate_limit', 'decommissioned', 'tool_use_failed', 'model_not_found')):
+            if any(tok in body_lower for tok in ('rate_limit', 'decommissioned', 'tool_use_failed', 'model_not_found', 'context_length')):
                 return True
         return False
 
@@ -60,6 +60,15 @@ class ThuHoaiAiGroqClient(models.AbstractModel):
             except requests.RequestException as exc:
                 _logger.warning('Groq request error on %s: %s', candidate_model, exc)
                 return None, candidate_model, 'Không thể kết nối máy chủ Groq lúc này. Kiểm tra lại kết nối mạng.'
+
+            if resp.status_code == 413 and len(req_payload.get('messages') or []) > 3:
+                # Nếu vượt giới hạn token/request (HTTP 413), thử cắt bớt lịch sử cũ và gọi lại chính model này
+                msgs = req_payload['messages']
+                req_payload = dict(req_payload, messages=[msgs[0]] + msgs[-2:])
+                try:
+                    resp = requests.post(GROQ_API_URL, headers=headers, json=req_payload, timeout=timeout_sec)
+                except requests.RequestException:
+                    pass
 
             if resp.status_code == 200:
                 try:

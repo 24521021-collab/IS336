@@ -29,21 +29,17 @@ class ThuHoaiAiToolRegistry(models.AbstractModel):
                 'type': 'function',
                 'function': {
                     'name': 'search_products',
-                    'description': (
-                        'Tìm kiếm, lọc hoặc xếp hạng sản phẩm đang bán (ví dụ: sản phẩm đắt nhất, rẻ nhất, '
-                        'tồn nhiều nhất, tìm theo từ khóa hoặc danh mục).'
-                    ),
+                    'description': 'Tìm, lọc hoặc xếp hạng sản phẩm (đắt/rẻ/tồn nhiều nhất).',
                     'parameters': {
                         'type': 'object',
                         'properties': {
-                            'keyword': {'type': 'string', 'description': 'Từ khóa tên hoặc mã SKU (để trống nếu xem tất cả).'},
-                            'category': {'type': 'string', 'description': 'Tên danh mục (ví dụ: Đồ uống, Sữa, Ăn vặt, Mì ăn liền).'},
+                            'keyword': {'type': 'string', 'description': 'Tên hoặc SKU.'},
+                            'category': {'type': 'string', 'description': 'Danh mục (Đồ uống, Sữa, Ăn vặt...).'},
                             'sort_by': {
                                 'type': 'string',
                                 'enum': ['list_price_desc', 'list_price_asc', 'standard_price_desc', 'standard_price_asc', 'qty_desc', 'qty_asc', 'name_asc'],
-                                'description': 'Cách sắp xếp kết quả.',
                             },
-                            'limit': {'type': 'integer', 'description': 'Số dòng tối đa (mặc định 10, tối đa 25).'},
+                            'limit': {'type': 'integer', 'description': 'Mặc định 8, tối đa 15.'},
                         },
                     },
                 },
@@ -52,18 +48,15 @@ class ThuHoaiAiToolRegistry(models.AbstractModel):
                 'type': 'function',
                 'function': {
                     'name': 'get_stock_status',
-                    'description': (
-                        'Kiểm tra tồn kho chi tiết theo từng kho (Kho Tổng WH, Cửa Hàng 1 CH1, Cửa Hàng 2 CH2), '
-                        'hoặc lọc các mặt hàng sắp hết / dưới mức tối thiểu.'
-                    ),
+                    'description': 'Xem tồn chi tiết sản phẩm ở WH/CH1/CH2 hoặc lọc hàng dưới mức tối thiểu. Hỏi tổng quan cả kho thì dùng get_inventory_summary.',
                     'parameters': {
                         'type': 'object',
                         'properties': {
-                            'keyword': {'type': 'string', 'description': 'Tên sản phẩm cần tra tồn kho.'},
-                            'warehouse_code': {'type': 'string', 'description': 'Mã kho: WH, CH1, CH2 (để trống để xem cả 3 kho).'},
-                            'low_stock_only': {'type': 'boolean', 'description': 'True nếu chỉ xem hàng dưới định mức tối thiểu (orderpoint) hoặc sắp hết.'},
+                            'keyword': {'type': 'string', 'description': 'Tên sản phẩm.'},
+                            'warehouse_code': {'type': 'string', 'description': 'WH, CH1 hoặc CH2.'},
+                            'low_stock_only': {'type': 'boolean', 'description': 'True nếu lọc hàng sắp hết.'},
                             'sort_by': {'type': 'string', 'enum': ['qty_asc', 'qty_desc']},
-                            'limit': {'type': 'integer', 'description': 'Số dòng tối đa (mặc định 15).'},
+                            'limit': {'type': 'integer', 'description': 'Mặc định 10.'},
                         },
                     },
                 },
@@ -72,7 +65,7 @@ class ThuHoaiAiToolRegistry(models.AbstractModel):
                 'type': 'function',
                 'function': {
                     'name': 'get_inventory_summary',
-                    'description': 'Tổng hợp nhanh bức tranh tồn kho toàn hệ thống theo từng kho (WH, CH1, CH2).',
+                    'description': 'Tổng hợp số sản phẩm, tổng tồn từng kho (WH, CH1, CH2) và tổng giá trị kho.',
                     'parameters': {'type': 'object', 'properties': {}},
                 },
             },

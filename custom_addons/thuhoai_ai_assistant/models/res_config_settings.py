@@ -18,9 +18,9 @@ class ResConfigSettings(models.TransientModel):
     )
     thuhoai_groq_fallback_models = fields.Char(
         string='Model dự phòng (khi hết lượt)',
-        default='openai/gpt-oss-120b, openai/gpt-oss-20b, llama-3.3-70b-versatile, llama-3.1-8b-instant',
+        default='openai/gpt-oss-120b, openai/gpt-oss-20b',
         config_parameter='thuhoai_ai_assistant.groq_fallback_models',
-        help='Danh sách model Groq dự phòng (cách nhau bằng dấu phẩy). Khi model chính hết lượt (HTTP 429) hoặc không khả dụng, hệ thống tự chuyển lần lượt sang các model này bằng cùng API Key.',
+        help='Danh sách model Groq dự phòng (cách nhau bằng dấu phẩy). Khi model chính hết lượt (HTTP 429) hoặc lỗi quá tải, hệ thống tự chuyển lần lượt sang các model này bằng cùng API Key.',
     )
     thuhoai_groq_timeout = fields.Integer(
         string='Timeout gọi API (giây)',
