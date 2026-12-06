@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_thuhoai_ai" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.thuhoai.ai</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='general_settings']" position="inside">
+                <block title="Trợ lý AI Thu Hoài (Groq)" name="thuhoai_ai_settings_block">
+                    <setting id="thuhoai_groq_api_key_setting"
+                             string="Groq API Key"
+                             help="Nhập khóa API từ console.groq.com. Khóa được ẩn và lưu an toàn trong tham số hệ thống.">
+                        <field name="thuhoai_groq_api_key" password="True" placeholder="gsk_..."/>
+                    </setting>
+                    <setting id="thuhoai_groq_model_setting"
+                             string="Model Groq, Dự phòng &amp; Thời gian chờ"
+                             help="Model chính mặc định là llama-3.3-70b-versatile. Nếu hết lượt (HTTP 429), hệ thống tự chuyển sang danh sách model dự phòng bằng cùng API Key.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="thuhoai_groq_model" class="col-lg-4 o_light_label"/>
+                                <field name="thuhoai_groq_model"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="thuhoai_groq_fallback_models" class="col-lg-4 o_light_label"/>
+                                <field name="thuhoai_groq_fallback_models" class="w-100"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="thuhoai_groq_timeout" class="col-lg-4 o_light_label"/>
+                                <field name="thuhoai_groq_timeout"/>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_thuhoai_ai_message_user,thuhoai.ai.message.user,model_thuhoai_ai_message,base.group_user,1,1,1,1

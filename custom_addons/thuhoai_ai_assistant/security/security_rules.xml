@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_thuhoai_ai_message_own_user" model="ir.rule">
+        <field name="name">ThuHoai AI Message: Own History Only</field>
+        <field name="model_id" ref="model_thuhoai_ai_message"/>
+        <field name="domain_force">[('user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+</odoo>
