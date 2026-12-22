@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Client Action duy nhất mở màn hình OWL Dashboard Chuỗi -->
+    <record id="action_thuhoai_chain_dashboard" model="ir.actions.client">
+        <field name="name">Dashboard Chuỗi</field>
+        <field name="tag">thuhoai_chain_dashboard</field>
+    </record>
+
+    <!-- Menu gốc hiển thị trực tiếp trên thanh ứng dụng Odoo -->
+    <menuitem id="menu_thuhoai_chain_dashboard_root"
+              name="Dashboard Chuỗi"
+              action="action_thuhoai_chain_dashboard"
+              web_icon="thuhoai_chain_dashboard,static/description/icon.png"
+              sequence="1"
+              groups="base.group_user"/>
+
+</odoo>

@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="thuhoai_chain_dashboard.ChainDashboard">
+        <div class="o_action o_thuhoai_chain_dashboard">
+            <div class="o_thuhoai_dashboard_container">
+
+                <!-- 1. Thanh tiêu đề & Bộ lọc trên cùng -->
+                <header class="o_thuhoai_header_card">
+                    <div class="o_thuhoai_title_group">
+                        <div class="o_thuhoai_brand_icon">
+                            <i class="fa fa-pie-chart"/>
+                        </div>
+                        <div>
+                            <h2 class="o_thuhoai_title mb-0">Dashboard Quản Trị Chuỗi Tạp Hóa Thu Hoài</h2>
+                            <div class="o_thuhoai_subtitle">
+                                <span t-if="state.meta.date_from_label">
+                                    <i class="fa fa-calendar-o me-1"/>
+                                    <t t-out="state.meta.date_from_label"/> – <t t-out="state.meta.date_to_label"/>
+                                    <span class="text-muted ms-1">(<t t-out="state.meta.timezone"/>)</span>
+                                </span>
+                                <span t-if="state.loading" class="o_thuhoai_loading_pill ms-2">
+                                    <i class="fa fa-circle-o-notch fa-spin me-1"/>Đang đồng bộ...
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="o_thuhoai_filters_group">
+                        <!-- Bộ lọc Chi nhánh (lấy động từ pos.config & stock.warehouse) -->
+                        <div class="o_thuhoai_filter_block">
+                            <span class="o_thuhoai_filter_label">
+                                <i class="fa fa-sitemap me-1"/>Chi nhánh:
+                            </span>
+                            <t t-if="state.branches.length &lt;= 4">
+                                <div class="btn-group o_thuhoai_btn_group" role="group">
+                                    <button type="button"
+                                            t-att-class="'btn btn-sm ' + (state.selectedBranch === 'all' ? 'btn-primary active' : 'btn-outline-secondary')"
+                                            t-att-disabled="state.loading"
+                                            t-on-click="() => this.onSelectBranch('all')">
+                                        Tất cả chi nhánh
+                                    </button>
+                                    <button t-foreach="state.branches"
+                                            t-as="branch"
+                                            t-key="branch.key"
+                                            type="button"
+                                            t-att-class="'btn btn-sm ' + (state.selectedBranch === branch.key ? 'btn-primary active' : 'btn-outline-secondary')"
+                                            t-att-title="branch.display_name"
+                                            t-att-disabled="state.loading"
+                                            t-on-click="() => this.onSelectBranch(branch.key)">
+                                        <t t-out="branch.display_name"/>
+                                    </button>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <select class="form-select form-select-sm w-auto"
+                                        t-att-disabled="state.loading"
+                                        t-on-change="(ev) => this.onBranchDropdownChange(ev)">
+                                    <option value="all" t-att-selected="state.selectedBranch === 'all'">
+                                        Tất cả chi nhánh
+                                    </option>
+                                    <option t-foreach="state.branches"
+                                            t-as="branch"
+                                            t-key="branch.key"
+                                            t-att-value="branch.key"
+                                            t-att-selected="state.selectedBranch === branch.key"
+                                            t-out="branch.display_name"/>
+                                </select>
+                            </t>
+                        </div>
+
+                        <!-- Bộ lọc Thời gian -->
+                        <div class="o_thuhoai_filter_block">
+                            <span class="o_thuhoai_filter_label">Thời gian:</span>
+                            <div class="btn-group o_thuhoai_btn_group" role="group">
+                                <button t-foreach="periodOptions"
+                                        t-as="opt"
+                                        t-key="opt.key"
+                                        type="button"
+                                        t-att-class="'btn btn-sm ' + (state.period === opt.key ? 'btn-primary active' : 'btn-outline-secondary')"
+                                        t-att-disabled="state.loading"
+                                        t-on-click="() => this.onSelectPeriod(opt.key)"
+                                        t-out="opt.label"/>
+                            </div>
+                        </div>
+
+                        <!-- Nút làm mới -->
+                        <button type="button"
+                                class="btn btn-sm btn-light border o_thuhoai_refresh_btn"
+                                title="Tải lại dữ liệu mới nhất"
+                                t-att-disabled="state.loading"
+                                t-on-click="() => this.onRefresh()">
+                            <i t-att-class="'fa fa-refresh' + (state.loading ? ' fa-spin' : '')"/>
+                        </button>
+                    </div>
+                </header>
+
+                <!-- Thông báo lỗi nếu mất kết nối RPC -->
+                <div t-if="state.errorMessage" class="alert alert-danger d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <i class="fa fa-exclamation-triangle me-2"/>
+                        <t t-out="state.errorMessage"/>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-danger" t-on-click="() => this.onRefresh()">
+                        Thử lại
+                    </button>
+                </div>
+
+                <!-- Thông báo nhẹ nếu DB chưa cấu hình điểm bán POS nào -->
+                <div t-if="!state.loading and !state.branches.length and !state.errorMessage"
+                     class="alert alert-info mb-3">
+                    <i class="fa fa-info-circle me-2"/>
+                    Chưa tìm thấy Điểm bán lẻ (POS) đang hoạt động nào trong công ty hiện tại. Khi tạo cấu hình POS gắn kho chi nhánh, dữ liệu sẽ tự động hiển thị tại đây.
+                </div>
+
+                <!-- 2. Hàng 3 thẻ KPI lớn trên cùng -->
+                <section class="row g-3 mb-3">
+                    <!-- Thẻ KPI 1: Tổng doanh thu POS -->
+                    <div class="col-12 col-lg-4">
+                        <div class="o_thuhoai_kpi_card o_kpi_revenue">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="o_thuhoai_kpi_label">Tổng doanh thu POS</div>
+                                    <div class="o_thuhoai_kpi_value" t-out="this.formatVnd(state.kpis.total_revenue)"/>
+                                </div>
+                                <div class="o_thuhoai_kpi_icon o_icon_blue">
+                                    <i class="fa fa-line-chart"/>
+                                </div>
+                            </div>
+                            <div class="o_thuhoai_kpi_footer">
+                                <span><t t-out="this.selectedBranchLabel"/></span>
+                                <span class="text-muted">Đơn đã thanh toán / hoàn tất</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thẻ KPI 2: Tổng số đơn hàng -->
+                    <div class="col-12 col-lg-4">
+                        <div class="o_thuhoai_kpi_card o_kpi_orders">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="o_thuhoai_kpi_label">Tổng số đơn hàng</div>
+                                    <div class="o_thuhoai_kpi_value">
+                                        <t t-out="this.formatInt(state.kpis.total_orders)"/>
+                                        <span class="o_thuhoai_kpi_unit">đơn</span>
+                                    </div>
+                                </div>
+                                <div class="o_thuhoai_kpi_icon o_icon_orange">
+                                    <i class="fa fa-shopping-basket"/>
+                                </div>
+                            </div>
+                            <div class="o_thuhoai_kpi_footer">
+                                <span class="text-muted">Khớp Điểm bán lẻ → Đơn hàng</span>
+                                <button t-if="state.meta.can_open_pos_orders"
+                                        type="button"
+                                        class="btn btn-link btn-sm p-0 o_thuhoai_drill_link"
+                                        t-on-click="() => this.openMatchingPosOrders()">
+                                    Đối chiếu đơn <i class="fa fa-external-link ms-1"/>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thẻ KPI 3: Giá trị TB / đơn (AOV) & Tổng giá trị tồn kho -->
+                    <div class="col-12 col-lg-4">
+                        <div class="o_thuhoai_kpi_card o_kpi_aov_stock">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="w-100 pe-2">
+                                    <div class="o_thuhoai_kpi_label">Giá trị TB / đơn &amp; Tồn kho</div>
+                                    <div class="o_thuhoai_kpi_split">
+                                        <div class="o_kpi_split_item">
+                                            <span class="o_split_caption">TB / đơn (AOV)</span>
+                                            <strong class="o_split_val text-emerald" t-out="this.formatVnd(state.kpis.aov)"/>
+                                        </div>
+                                        <div class="o_kpi_split_divider"/>
+                                        <div class="o_kpi_split_item">
+                                            <span class="o_split_caption">Giá trị tồn kho</span>
+                                            <strong class="o_split_val text-indigo" t-out="this.formatVnd(state.kpis.inventory_value)"/>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="o_thuhoai_kpi_icon o_icon_emerald">
+                                    <i class="fa fa-cubes"/>
+                                </div>
+                            </div>
+                            <div class="o_thuhoai_kpi_footer">
+                                <span class="text-muted">AOV = Doanh thu / Số đơn</span>
+                                <span class="text-muted">Tồn nội bộ (SL × Giá vốn)</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. Cụm 4 Biểu đồ Chart.js (2 hàng × 2 biểu đồ) -->
+                <section class="row g-3 mb-3">
+                    <!-- Biểu đồ 1: Line chart xu hướng doanh thu theo ngày -->
+                    <div class="col-12 col-lg-7">
+                        <div class="o_thuhoai_panel_card h-100">
+                            <div class="o_thuhoai_panel_header">
+                                <div>
+                                    <h5 class="o_thuhoai_panel_title">Xu hướng doanh thu theo ngày</h5>
+                                    <div class="o_thuhoai_panel_subtitle">So sánh nhịp bán từng ngày giữa các chi nhánh bán lẻ</div>
+                                </div>
+                            </div>
+                            <div class="o_thuhoai_chart_box">
+                                <canvas t-ref="lineChartCanvas" t-att-class="this.hasDailyTrend ? '' : 'd-none'"/>
+                                <div t-if="!this.hasDailyTrend" class="o_thuhoai_empty_state">
+                                    <i class="fa fa-area-chart"/>
+                                    <p>Chưa có dữ liệu chi nhánh để hiển thị xu hướng theo ngày.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Biểu đồ 2: Bar chart so sánh doanh thu giữa các chi nhánh -->
+                    <div class="col-12 col-lg-5">
+                        <div class="o_thuhoai_panel_card h-100">
+                            <div class="o_thuhoai_panel_header">
+                                <div>
+                                    <h5 class="o_thuhoai_panel_title">So sánh doanh thu giữa các chi nhánh</h5>
+                                    <div class="o_thuhoai_panel_subtitle">Tổng doanh thu POS theo kho cửa hàng trong kỳ</div>
+                                </div>
+                            </div>
+                            <div class="o_thuhoai_chart_box">
+                                <canvas t-ref="barChartCanvas" t-att-class="this.hasBranchComparison ? '' : 'd-none'"/>
+                                <div t-if="!this.hasBranchComparison" class="o_thuhoai_empty_state">
+                                    <i class="fa fa-bar-chart"/>
+                                    <p>Chưa có dữ liệu chi nhánh để so sánh doanh thu.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="row g-3 mb-3">
+                    <!-- Biểu đồ 3: Horizontal bar chart Top 10 sản phẩm bán chạy nhất -->
+                    <div class="col-12 col-lg-7">
+                        <div class="o_thuhoai_panel_card h-100">
+                            <div class="o_thuhoai_panel_header">
+                                <div>
+                                    <h5 class="o_thuhoai_panel_title">Top 10 sản phẩm bán chạy nhất</h5>
+                                    <div class="o_thuhoai_panel_subtitle">Xếp hạng từ chi tiết dòng đơn hàng POS (pos.order.line)</div>
+                                </div>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button"
+                                            t-att-class="'btn ' + (state.topMetric === 'revenue' ? 'btn-primary active' : 'btn-outline-secondary')"
+                                            t-on-click="() => this.setTopMetric('revenue')">
+                                        Doanh thu
+                                    </button>
+                                    <button type="button"
+                                            t-att-class="'btn ' + (state.topMetric === 'qty' ? 'btn-primary active' : 'btn-outline-secondary')"
+                                            t-on-click="() => this.setTopMetric('qty')">
+                                        Số lượng
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="o_thuhoai_chart_box o_chart_box_tall">
+                                <canvas t-ref="topProductsCanvas" t-att-class="this.hasTopProducts ? '' : 'd-none'"/>
+                                <div t-if="!this.hasTopProducts" class="o_thuhoai_empty_state">
+                                    <i class="fa fa-inbox"/>
+                                    <p>Chưa phát sinh sản phẩm bán ra trong khoảng thời gian này.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Biểu đồ 4: Doughnut chart tỷ trọng doanh thu theo nhóm hàng -->
+                    <div class="col-12 col-lg-5">
+                        <div class="o_thuhoai_panel_card h-100">
+                            <div class="o_thuhoai_panel_header">
+                                <div>
+                                    <h5 class="o_thuhoai_panel_title">Tỷ trọng doanh thu theo nhóm hàng</h5>
+                                    <div class="o_thuhoai_panel_subtitle">Phân bổ theo danh mục sản phẩm cấp cao của chuỗi</div>
+                                </div>
+                            </div>
+                            <div class="o_thuhoai_chart_box o_chart_box_tall">
+                                <canvas t-ref="categoryPieCanvas" t-att-class="this.hasCategoryShare ? '' : 'd-none'"/>
+                                <div t-if="!this.hasCategoryShare" class="o_thuhoai_empty_state">
+                                    <i class="fa fa-pie-chart"/>
+                                    <p>Chưa có doanh thu theo nhóm hàng trong khoảng thời gian này.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. Bảng chi tiết 4 cột bên dưới -->
+                <section class="o_thuhoai_panel_card mb-2">
+                    <div class="o_thuhoai_panel_header">
+                        <div>
+                            <h5 class="o_thuhoai_panel_title">Chi tiết Top sản phẩm bán chạy</h5>
+                            <div class="o_thuhoai_panel_subtitle">
+                                Tổng hợp theo bộ lọc: <strong><t t-out="this.selectedBranchLabel"/></strong>
+                                (<t t-out="state.meta.date_from_label"/> – <t t-out="state.meta.date_to_label"/>)
+                            </div>
+                        </div>
+                        <span t-if="state.productTable.length" class="badge rounded-pill text-bg-light border px-3 py-2">
+                            Top <t t-out="state.productTable.length"/> mặt hàng
+                        </span>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 o_thuhoai_detail_table">
+                            <thead>
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th>Nhóm hàng</th>
+                                    <th class="text-end">Số lượng bán</th>
+                                    <th class="text-end">Doanh thu</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-if="state.productTable.length">
+                                    <tr t-foreach="state.productTable" t-as="row" t-key="row.product_id">
+                                        <td>
+                                            <div class="fw-semibold text-dark" t-out="row.short_name"/>
+                                            <small t-if="row.sku" class="text-muted">
+                                                Mã SKU: <t t-out="row.sku"/>
+                                                <t t-if="row.uom_name"> · ĐVT: <t t-out="row.uom_name"/></t>
+                                            </small>
+                                        </td>
+                                        <td>
+                                            <span class="o_thuhoai_cat_badge" t-out="row.category_name"/>
+                                        </td>
+                                        <td class="text-end fw-medium">
+                                            <t t-out="this.formatQty(row.qty_sold)"/>
+                                        </td>
+                                        <td class="text-end fw-bold text-primary">
+                                            <t t-out="this.formatVnd(row.revenue)"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                                <t t-else="">
+                                    <tr>
+                                        <td colspan="4" class="text-center py-5 text-muted">
+                                            <i class="fa fa-folder-open-o d-block fs-2 mb-2 opacity-50"/>
+                                            Chưa có đơn hàng POS nào phát sinh trong kỳ lọc hiện tại.
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                            <tfoot t-if="state.productTable.length">
+                                <tr class="table-light fw-bold">
+                                    <td colspan="2">Tổng cộng nhóm sản phẩm dẫn đầu</td>
+                                    <td class="text-end" t-out="this.formatQty(this.tableTotalQty)"/>
+                                    <td class="text-end text-primary" t-out="this.formatVnd(this.tableTotalRevenue)"/>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </t>
+
+</templates>
