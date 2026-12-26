@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="redirect_form">
+        <form t-att-action="api_url" method="get">
+            <input type="hidden" name="reference" t-att-value="reference"/>
+            <input type="hidden" name="access_token" t-att-value="access_token"/>
+        </form>
+    </template>
+
+    <template id="vnpay_qr_checkout" name="Thanh toán VNPAY QR">
+        <t t-call="portal.frontend_layout">
+            <div id="wrap" class="o_vnpay_qr_page py-5">
+                <div class="container">
+                    <div class="row justify-content-center">
+                        <div class="col-12 col-md-8 col-lg-6">
+                            <div class="card border-0 shadow-lg o_vnpay_card">
+                                <div class="card-header o_vnpay_header text-white text-center py-3">
+                                    <div class="d-flex align-items-center justify-content-center gap-2">
+                                        <span class="badge bg-light text-primary fw-bold px-2 py-1">VN<span class="text-danger">PAY</span>-QR</span>
+                                        <h4 class="mb-0 fw-bold">Thanh toán qua mã QR</h4>
+                                    </div>
+                                    <div t-if="is_test" class="mt-2">
+                                        <span class="badge bg-warning text-dark">
+                                            <t t-if="can_demo_simulate">SANDBOX / CHẾ ĐỘ DEMO ĐỒ ÁN</t>
+                                            <t t-else="">SANDBOX TEST MODE</t>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="card-body p-4 text-center">
+                                    <div class="mb-2 text-muted small">Chuỗi Tạp Hóa Thu Hoài</div>
+                                    <div class="o_vnpay_amount fw-bold mb-1">
+                                        <t t-esc="amount_formatted"/>
+                                    </div>
+                                    <div class="text-muted small mb-3">
+                                        Đơn / Hóa đơn: <strong t-esc="tx.reference"/>
+                                        <br/>
+                                        Mã GD VNPAY: <code t-esc="tx.vnpay_txn_ref"/>
+                                    </div>
+
+                                    <div class="o_vnpay_qr_frame mx-auto mb-3">
+                                        <img t-att-src="qr_image_url"
+                                             alt="Mã QR thanh toán VNPAY"
+                                             class="img-fluid o_vnpay_qr_img"/>
+                                    </div>
+
+                                    <div class="d-flex align-items-center justify-content-center gap-2 mb-3 o_vnpay_countdown_wrap"
+                                         id="vnpay_checkout_config"
+                                         t-att-data-reference="tx.reference"
+                                         t-att-data-access-token="access_token"
+                                         t-att-data-expire-seconds="expire_seconds">
+                                        <i class="fa fa-spinner fa-spin text-primary" role="img" aria-label="Đang chờ"/>
+                                        <span id="vnpay_status_text">Đang chờ thanh toán...</span>
+                                        <span class="badge bg-light text-dark border ms-1" id="vnpay_countdown">--:--</span>
+                                    </div>
+
+                                    <p class="small text-muted mb-3">
+                                        Mở ứng dụng ngân hàng hoặc ví điện tử hỗ trợ <strong>VNPAY-QR</strong> để quét mã,
+                                        hoặc bấm nút bên dưới để mở trực tiếp cổng thanh toán VNPAY.
+                                    </p>
+
+                                    <div class="d-grid gap-2">
+                                        <a t-att-href="pay_url"
+                                           class="btn o_vnpay_btn_primary btn-lg fw-semibold">
+                                            <i class="fa fa-external-link me-2"/>Mở cổng thanh toán VNPAY
+                                        </a>
+
+                                        <t t-if="can_demo_simulate">
+                                            <div class="border-top pt-3 mt-2">
+                                                <div class="small text-warning-emphasis fw-semibold mb-2">
+                                                    Nút kiểm thử nội bộ (chỉ hiện trong Test + Demo Mode)
+                                                </div>
+                                                <div class="d-flex gap-2 justify-content-center">
+                                                    <form action="/payment/vnpay/demo_pay" method="post" class="flex-fill">
+                                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                                        <input type="hidden" name="reference" t-att-value="tx.reference"/>
+                                                        <input type="hidden" name="access_token" t-att-value="access_token"/>
+                                                        <input type="hidden" name="action" value="pay"/>
+                                                        <button type="submit" class="btn btn-success w-100">
+                                                            <i class="fa fa-check-circle me-1"/>Giả lập thành công
+                                                        </button>
+                                                    </form>
+                                                    <form action="/payment/vnpay/demo_pay" method="post" class="flex-fill">
+                                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                                        <input type="hidden" name="reference" t-att-value="tx.reference"/>
+                                                        <input type="hidden" name="access_token" t-att-value="access_token"/>
+                                                        <input type="hidden" name="action" value="cancel"/>
+                                                        <button type="submit" class="btn btn-outline-danger w-100">
+                                                            <i class="fa fa-times-circle me-1"/>Giả lập hủy
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </t>
+
+                                        <a href="/payment/status" class="btn btn-link text-muted mt-1">
+                                            Quay lại kiểm tra trạng thái
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="vnpay_pos_return_page" name="Kết quả thanh toán VNPAY QR">
+        <t t-call="portal.frontend_layout">
+            <div id="wrap" class="o_vnpay_qr_page py-5">
+                <div class="container">
+                    <div class="row justify-content-center">
+                        <div class="col-12 col-md-7 col-lg-5">
+                            <div class="card border-0 shadow-lg text-center p-4">
+                                <div class="mb-3">
+                                    <i t-if="success" class="fa fa-check-circle text-success" style="font-size: 64px;"/>
+                                    <i t-else="" class="fa fa-exclamation-circle text-danger" style="font-size: 64px;"/>
+                                </div>
+                                <h3 class="fw-bold mb-2" t-esc="title"/>
+                                <div t-if="amount_formatted" class="o_vnpay_amount fw-bold mb-2" t-esc="amount_formatted"/>
+                                <p class="text-muted mb-2" t-esc="message"/>
+                                <div t-if="txn_ref" class="small text-muted mb-3">
+                                    Mã giao dịch: <code t-esc="txn_ref"/>
+                                </div>
+                                <a href="/" class="btn o_vnpay_btn_primary">Về trang chủ</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+</odoo>

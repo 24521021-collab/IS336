@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="thuhoai_payment_vnpay.VnpayQrDialog">
+        <Dialog title="'Thanh toán VNPAY QR'" size="'md'" contentClass="'o_vnpay_pos_modal'">
+            <div class="text-center px-2">
+                <div class="d-flex justify-content-center align-items-center gap-2 mb-2">
+                    <span class="badge bg-primary fw-bold px-2 py-1">VN<span class="text-warning">PAY</span>-QR</span>
+                    <span t-if="props.isDemo" class="badge bg-warning text-dark">SANDBOX / DEMO</span>
+                </div>
+
+                <div class="o_vnpay_amount fw-bold mb-1">
+                    <t t-esc="formattedAmount"/>
+                </div>
+                <div class="small text-muted mb-3">
+                    Đơn: <strong t-esc="props.orderName"/> · Mã GD: <code t-esc="props.txnRef"/>
+                </div>
+
+                <div class="o_vnpay_qr_frame mx-auto mb-3">
+                    <img t-att-src="props.qrImageUrl"
+                         alt="Mã QR VNPAY"
+                         class="img-fluid o_vnpay_qr_img"/>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-center gap-2 mb-2">
+                    <i t-if="state.status === 'pending'" class="fa fa-spinner fa-spin text-primary"/>
+                    <i t-elif="state.status === 'paid'" class="fa fa-check-circle text-success"/>
+                    <i t-else="" class="fa fa-exclamation-circle text-danger"/>
+                    <span class="fw-semibold" t-esc="state.message"/>
+                    <span t-if="state.status === 'pending'" class="badge bg-light text-dark border">
+                        <t t-esc="formattedCountdown"/>
+                    </span>
+                </div>
+
+                <div class="small text-muted">
+                    Khách hàng quét mã bằng ứng dụng ngân hàng / ví điện tử hỗ trợ VNPAY-QR.
+                    Hệ thống tự động xác nhận ngay khi nhận kết quả IPN.
+                </div>
+            </div>
+
+            <t t-set-slot="footer">
+                <div class="d-flex flex-wrap gap-2 w-100 justify-content-between align-items-center">
+                    <a t-att-href="props.payUrl"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn o_vnpay_btn_primary">
+                        <i class="fa fa-external-link me-1"/>Mở cổng VNPAY
+                    </a>
+                    <div class="d-flex gap-2">
+                        <button t-if="props.isDemo and state.status === 'pending'"
+                                type="button"
+                                class="btn btn-success"
+                                t-att-disabled="state.busy"
+                                t-on-click="() => this.onSimulate(true)">
+                            <i class="fa fa-check-circle me-1"/>Giả lập đã trả (Demo)
+                        </button>
+                        <button type="button"
+                                class="btn btn-secondary"
+                                t-att-disabled="state.busy"
+                                t-on-click="onCancel">
+                            Hủy giao dịch
+                        </button>
+                    </div>
+                </div>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>

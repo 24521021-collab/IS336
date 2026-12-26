@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="vnpay_pos_transaction_view_list" model="ir.ui.view">
+        <field name="name">vnpay.pos.transaction.list</field>
+        <field name="model">vnpay.pos.transaction</field>
+        <field name="arch" type="xml">
+            <list string="Giao dịch VNPAY QR (POS)" create="0" edit="0">
+                <field name="create_date" string="Thời gian tạo"/>
+                <field name="name"/>
+                <field name="order_name"/>
+                <field name="pos_config_id"/>
+                <field name="amount" sum="Tổng tiền"/>
+                <field name="vnp_bank_code"/>
+                <field name="vnp_transaction_no"/>
+                <field name="is_demo" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'paid'"
+                       decoration-warning="state == 'pending'"
+                       decoration-danger="state in ('failed', 'expired')"
+                       decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="vnpay_pos_transaction_view_form" model="ir.ui.view">
+        <field name="name">vnpay.pos.transaction.form</field>
+        <field name="model">vnpay.pos.transaction</field>
+        <field name="arch" type="xml">
+            <form string="Chi tiết giao dịch VNPAY QR (POS)" create="0" edit="0">
+                <header>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="pending,paid,failed,cancelled,expired"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Thông tin đơn POS">
+                            <field name="name"/>
+                            <field name="pos_config_id"/>
+                            <field name="pos_session_id"/>
+                            <field name="payment_method_id"/>
+                            <field name="order_name"/>
+                            <field name="order_uid"/>
+                            <field name="amount"/>
+                            <field name="currency_id"/>
+                        </group>
+                        <group string="Kết quả từ VNPAY">
+                            <field name="provider_id"/>
+                            <field name="vnp_transaction_no"/>
+                            <field name="vnp_bank_code"/>
+                            <field name="vnp_response_code"/>
+                            <field name="vnp_pay_date"/>
+                            <field name="expire_date"/>
+                            <field name="is_demo"/>
+                            <field name="message"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="vnpay_pos_transaction_action" model="ir.actions.act_window">
+        <field name="name">Giao dịch VNPAY QR (POS)</field>
+        <field name="res_model">vnpay.pos.transaction</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_vnpay_pos_transaction"
+              name="Giao dịch VNPAY QR"
+              parent="point_of_sale.menu_point_of_sale"
+              action="vnpay_pos_transaction_action"
+              sequence="30"/>
+
+</odoo>

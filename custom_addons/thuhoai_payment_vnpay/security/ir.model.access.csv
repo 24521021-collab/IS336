@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_vnpay_pos_tx_user,vnpay.pos.transaction.pos.user,model_vnpay_pos_transaction,point_of_sale.group_pos_user,1,1,1,0
+access_vnpay_pos_tx_manager,vnpay.pos.transaction.pos.manager,model_vnpay_pos_transaction,point_of_sale.group_pos_manager,1,1,1,1
+access_vnpay_pos_tx_account_ro,vnpay.pos.transaction.account.readonly,model_vnpay_pos_transaction,account.group_account_readonly,1,0,0,0
+access_vnpay_pos_tx_system,vnpay.pos.transaction.system,model_vnpay_pos_transaction,base.group_system,1,1,1,1

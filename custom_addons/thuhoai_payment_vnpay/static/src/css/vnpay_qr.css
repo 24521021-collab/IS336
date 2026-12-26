@@ -1,0 +1,65 @@
+.o_vnpay_qr_page {
+    background: linear-gradient(135deg, #f3f7fc 0%, #ffffff 55%, #fef4f4 100%);
+    min-height: 75vh;
+}
+
+.o_vnpay_card {
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+.o_vnpay_header {
+    background: linear-gradient(135deg, #005baa 0%, #0072ce 100%);
+}
+
+.o_vnpay_amount {
+    color: #ed1c24;
+    font-size: 2rem;
+    letter-spacing: -0.02em;
+}
+
+.o_vnpay_qr_frame {
+    width: 280px;
+    max-width: 100%;
+    padding: 14px;
+    border: 2px solid #005baa;
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(0, 91, 170, 0.12);
+}
+
+.o_vnpay_qr_img {
+    width: 248px;
+    height: 248px;
+    display: block;
+    margin: 0 auto;
+    image-rendering: pixelated;
+}
+
+.o_vnpay_countdown_wrap {
+    font-size: 0.95rem;
+    color: #005baa;
+}
+
+.o_vnpay_btn_primary {
+    background-color: #005baa;
+    border-color: #005baa;
+    color: #ffffff;
+}
+
+.o_vnpay_btn_primary:hover,
+.o_vnpay_btn_primary:focus {
+    background-color: #004785;
+    border-color: #004785;
+    color: #ffffff;
+}
+
+.o_vnpay_pos_modal .o_vnpay_qr_frame {
+    width: 256px;
+    padding: 12px;
+}
+
+.o_vnpay_pos_modal .o_vnpay_qr_img {
+    width: 228px;
+    height: 228px;
+}

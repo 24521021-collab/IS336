@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="pos_payment_method_view_form_inherit_vnpay" model="ir.ui.view">
+        <field name="name">pos.payment.method.form.inherit.vnpay</field>
+        <field name="model">pos.payment.method</field>
+        <field name="inherit_id" ref="point_of_sale.pos_payment_method_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='use_payment_terminal']" position="after">
+                <field name="vnpay_provider_id"
+                       invisible="use_payment_terminal != 'vnpay_qr'"
+                       options="{'no_create': True}"/>
+                <div colspan="2"
+                     class="text-muted small"
+                     invisible="use_payment_terminal != 'vnpay_qr'">
+                    Để trống <strong>Cấu hình VNPAY</strong> để tự động dùng nhà cung cấp
+                    <strong>VNPAY (QR)</strong> đang hoạt động trong
+                    <em>Hóa đơn / Trang web &gt; Cấu hình &gt; Nhà cung cấp dịch vụ thanh toán</em>.
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

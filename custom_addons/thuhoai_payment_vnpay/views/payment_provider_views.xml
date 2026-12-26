@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="payment_provider_form_vnpay" model="ir.ui.view">
+        <field name="name">payment.provider.form.vnpay</field>
+        <field name="model">payment.provider</field>
+        <field name="inherit_id" ref="payment.payment_provider_form"/>
+        <field name="arch" type="xml">
+            <group name="provider_credentials" position="inside">
+                <group invisible="code != 'vnpay'" string="Thông tin kết nối VNPAY (API v2.1.0)">
+                    <field name="vnpay_tmn_code"
+                           placeholder="Ví dụ: CGXZLS0Z"/>
+                    <field name="vnpay_hash_secret"
+                           password="True"
+                           placeholder="Nhập vnp_HashSecret do VNPAY cấp"/>
+                    <field name="vnpay_bank_code"/>
+                    <field name="vnpay_locale"/>
+                    <field name="vnpay_order_type"/>
+                    <field name="vnpay_expire_minutes"/>
+                    <field name="vnpay_show_qr_page"/>
+                    <field name="vnpay_demo_mode"
+                           invisible="state == 'enabled'"/>
+                    <div colspan="2"
+                         class="alert alert-info mb-2"
+                         role="alert"
+                         invisible="not vnpay_demo_mode or state != 'test'">
+                        <strong>Chế độ mô phỏng Demo đang bật (chỉ Test Mode):</strong>
+                        Trang QR và POS sẽ hiển thị nút giả lập thanh toán có ký HMAC-SHA512 tạm
+                        để nhóm trình diễn đồ án khi chưa có tài khoản VNPAY Merchant.
+                    </div>
+                </group>
+                <group invisible="code != 'vnpay'" string="Endpoint &amp; URL tích hợp">
+                    <field name="vnpay_sandbox_url"/>
+                    <field name="vnpay_production_url"/>
+                    <field name="vnpay_return_url" readonly="1" widget="CopyClipboardChar"/>
+                    <field name="vnpay_ipn_url" readonly="1" widget="CopyClipboardChar"/>
+                </group>
+            </group>
+        </field>
+    </record>
+
+</odoo>
