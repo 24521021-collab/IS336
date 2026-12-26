@@ -29,7 +29,7 @@ class ThuHoaiExpiryTransferWizard(models.TransientModel):
         if not dest_wh:
             raise UserError(f"Không tìm thấy kho đích {self.target_branch}.")
 
-        picking_type = self.env["stock.picking.type"].search([
+        picking_type = self.alert_id.warehouse_id.int_type_id or self.env["stock.picking.type"].search([
             ("code", "=", "internal"),
             ("warehouse_id", "=", self.alert_id.warehouse_id.id),
         ], limit=1)
@@ -51,8 +51,24 @@ class ThuHoaiExpiryTransferWizard(models.TransientModel):
             })],
         })
         picking.action_confirm()
+        picking.action_assign()
         if picking.move_line_ids:
-            picking.move_line_ids.write({"lot_id": self.lot_id.id, "quantity": self.quantity})
+            primary_line = picking.move_line_ids[0]
+            if len(picking.move_line_ids) > 1:
+                picking.move_line_ids[1:].unlink()
+            primary_line.write({"lot_id": self.lot_id.id, "quantity": self.quantity})
+        elif picking.move_ids:
+            move = picking.move_ids[0]
+            self.env["stock.move.line"].create({
+                "picking_id": picking.id,
+                "move_id": move.id,
+                "product_id": self.product_id.id,
+                "product_uom_id": self.product_id.uom_id.id,
+                "location_id": self.source_location_id.id,
+                "location_dest_id": dest_wh.lot_stock_id.id,
+                "lot_id": self.lot_id.id,
+                "quantity": self.quantity,
+            })
 
         return {
             "type": "ir.actions.act_window",

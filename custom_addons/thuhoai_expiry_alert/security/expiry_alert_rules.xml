@@ -1,0 +1,7 @@
+<odoo>
+    <record id="rule_thuhoai_expiry_alert_by_warehouse" model="ir.rule">
+        <field name="name">Cảnh báo cận date theo kho mặc định của người dùng</field>
+        <field name="model_id" ref="model_thuhoai_expiry_alert"/>
+        <field name="domain_force">[('warehouse_id', '=', user.property_warehouse_id.id)] if user.property_warehouse_id else [(1, '=', 1)]</field>
+    </record>
+</odoo>

@@ -1,4 +1,5 @@
 from datetime import timedelta
+from markupsafe import Markup, escape
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
@@ -56,7 +57,7 @@ class ThuHoaiExpiryAlert(models.Model):
                 loc = loc.location_id
             rec.warehouse_id = wh
             code = (wh.code or "").upper() if wh else ""
-            if "KHT" in code or "TỔNG" in (wh.name or "").upper():
+            if code == "WH" or "KHT" in code or "TỔNG" in (wh.name or "").upper():
                 rec.warehouse_code = "KHT"
             elif "CH1" in code or "1" in code:
                 rec.warehouse_code = "CH1"
@@ -98,13 +99,14 @@ class ThuHoaiExpiryAlert(models.Model):
 
     @api.model
     def action_refresh_expiry_alerts(self):
-        quants = self.env["stock.quant"].search([
+        alert_model = self.sudo()
+        quants = self.env["stock.quant"].sudo().search([
             ("quantity", ">", 0),
             ("lot_id", "!=", False),
             ("lot_id.expiration_date", "!=", False),
             ("location_id.usage", "=", "internal"),
         ])
-        existing = {r.quant_id.id: r for r in self.search([])}
+        existing = {r.quant_id.id: r for r in alert_model.search([])}
         seen_ids = set()
 
         for q in quants:
@@ -113,13 +115,13 @@ class ThuHoaiExpiryAlert(models.Model):
                 existing[q.id]._compute_warehouse()
                 existing[q.id]._compute_alert_level()
             else:
-                self.create({"quant_id": q.id})
+                alert_model.create({"quant_id": q.id})
 
         stale = [r for q_id, r in existing.items() if q_id not in seen_ids]
         if stale:
-            self.browse([r.id for r in stale]).unlink()
+            alert_model.browse([r.id for r in stale]).unlink()
 
-        self._notify_warehouse_managers()
+        alert_model._notify_warehouse_managers()
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",
@@ -132,11 +134,11 @@ class ThuHoaiExpiryAlert(models.Model):
 
     def _notify_warehouse_managers(self):
         manager_map = {
-            "KHT": ["nguyenvana@gmail.com", "levanc@gmail.com"],
-            "CH1": ["ngothif@gmail.com"],
-            "CH2": ["tranvank@gmail.com"],
+            "KHT": ["nguyenvana@example.com", "levanc@example.com"],
+            "CH1": ["ngothif@example.com"],
+            "CH2": ["tranvank@example.com"],
         }
-        alerts = self.search([("alert_level", "in", ("expired", "critical", "warning")), ("quantity", ">", 0)])
+        alerts = self.sudo().search([("alert_level", "in", ("expired", "critical", "warning")), ("quantity", ">", 0)])
         for code, emails in manager_map.items():
             wh_alerts = alerts.filtered(lambda a: a.warehouse_code == code)
             if not wh_alerts:
@@ -146,11 +148,16 @@ class ThuHoaiExpiryAlert(models.Model):
             if not partners:
                 continue
             lines = [
-                f"- {a.product_id.display_name} (Lô {a.lot_id.name}): còn {a.days_left} ngày, SL {a.quantity}"
+                Markup("- %s (Lô %s): còn %s ngày, SL %s")
+                % (escape(a.product_id.display_name), escape(a.lot_id.name), a.days_left, a.quantity)
                 for a in wh_alerts[:20]
             ]
-            body = f"<p><b>Cảnh báo cận date kho {code}</b> ({len(wh_alerts)} lô):</p>" + "<br/>".join(lines)
-            self.env["mail.thread"].message_notify(
+            body = Markup("<p><b>Cảnh báo cận date kho %s</b> (%s lô):</p>%s") % (
+                escape(code),
+                len(wh_alerts),
+                Markup("<br/>").join(lines),
+            )
+            self.env["mail.thread"].sudo().message_notify(
                 partner_ids=partners.ids,
                 subject=f"[Cảnh báo cận date] Kho {code}",
                 body=body,
